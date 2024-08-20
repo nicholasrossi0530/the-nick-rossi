@@ -14,9 +14,9 @@ export default function Home() {
         <a href="https://github.com/nicholasrossi0530" className="text-2xl">
           GitHub
         </a>
-        <a href="https://twitter.com/dr__rossi" className="text-2xl">
+{/*         <a href="https://twitter.com/dr__rossi" className="text-2xl">
           Twitter
-        </a>
+        </a> */}
       </footer>
     </main>
   );
