@@ -41,7 +41,7 @@ export default function Home() {
       {/* Hero */}
       <section className="relative h-[42vh] min-h-[280px] w-full">
         <Image
-          src="/og.jpg"
+          src="/hero.jpg"
           alt="Nick Rossi standing on a volcanic ridge"
           fill
           priority
