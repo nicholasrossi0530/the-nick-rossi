@@ -35,6 +35,68 @@ const projects = [
   },
 ];
 
+const experience = [
+  {
+    role: "Software Engineer II",
+    company: "Sport Clips Haircuts",
+    href: "https://www.sportclipsinc.com/",
+    note: "",
+    period: "Apr 2025 to Present",
+    tags: ["TypeScript", "NestJS", "Node.js", "Flutter", "React", "Azure DevOps"],
+    points: [
+      "Build and maintain the Online Check-In platform across a Flutter mobile app, a TypeScript and NestJS middleware, and a React web client.",
+      "Cut mobile CI/CD runtime by 46% (parallelized iOS and Android builds) and web and middleware runtime by 31% (parallel validation and smart change detection).",
+      "Led the Map Pin project end to end (real-time store status indicators, plus a production map-render flicker fix) and drove a middleware-first refactor of stylist display across all three clients.",
+    ],
+  },
+  {
+    role: "Software Engineer",
+    company: "Laguna Games",
+    href: "https://lagunalabs.co/",
+    note: "",
+    period: "Jan 2024 to Aug 2024",
+    tags: ["Python", "GraphQL", "Solidity"],
+    points: [
+      "Built and maintained backend Solidity smart contracts for a web-based game, with Python tooling for deploying and scripting them.",
+      "Built a cross-chain asset bridge holding over $12M in total value locked; the migration drove a 90% increase in daily active users and over 900k transactions.",
+    ],
+  },
+  {
+    role: "Senior Software Engineer",
+    company: "nameless",
+    href: "https://www.linkedin.com/company/stealthtest-by-nameless/",
+    note: "acquired by Hashlock",
+    period: "Sep 2021 to Nov 2023",
+    tags: ["Node.js", "Express", "React", "Next.js", "GCP", "Kubernetes", "Solidity"],
+    points: [
+      "Founding engineer on StealthTest, an end-to-end platform for building and testing blockchain applications in virtual chain environments.",
+      "Built backend microservices on GCP and a Next.js dashboard for Kubernetes machine management, owning deployment and hosting end to end.",
+    ],
+  },
+  {
+    role: "Software Engineer",
+    company: "AT&T",
+    href: "https://www.att.com/",
+    note: "",
+    period: "Jan 2018 to Sep 2021",
+    tags: ["Node.js", "Express", "React"],
+    points: [
+      "Full-stack work on React and Node microservices powering att.com, including the wireless buyflow, product pages, and the CCPA privacy portal, on an agile team spread across time zones.",
+    ],
+  },
+  {
+    role: "Computer Science Intern",
+    company: "Hill Air Force Base",
+    href: "https://www.hill.af.mil/",
+    note: "",
+    period: "May 2017 to Aug 2017",
+    tags: ["C#"],
+    points: [
+      "C# development on GPS and crypto-key projects with a focus on security hardening. Held Secret-level clearance.",
+    ],
+  },
+];
+
 export default function Home() {
   return (
     <main className="min-h-screen">
@@ -81,6 +143,50 @@ export default function Home() {
             >
               {l.label}
             </a>
+          ))}
+        </div>
+      </section>
+
+      {/* Experience */}
+      <section className="mx-auto max-w-3xl px-6 pb-12">
+        <h2 className="mb-8 text-center text-3xl font-bold">Experience</h2>
+        <div className="space-y-8">
+          {experience.map((job) => (
+            <div key={job.company}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <h3 className="text-lg font-bold">
+                  {job.role}{" "}
+                  <span className="font-normal text-gray-500">
+                    at{" "}
+                    <a
+                      href={job.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline decoration-gray-300 underline-offset-2 transition-colors hover:text-gray-900"
+                    >
+                      {job.company}
+                    </a>
+                    {job.note ? ` (${job.note})` : ""}
+                  </span>
+                </h3>
+                <span className="text-sm text-gray-500">{job.period}</span>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {job.tags.map((t) => (
+                  <span
+                    key={t}
+                    className="rounded-full border border-gray-300 px-2.5 py-0.5 text-xs text-gray-500"
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
+              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6 text-gray-700">
+                {job.points.map((p, i) => (
+                  <li key={i}>{p}</li>
+                ))}
+              </ul>
+            </div>
           ))}
         </div>
       </section>
