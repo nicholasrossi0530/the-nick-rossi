@@ -6,14 +6,17 @@ Live: https://thenickrossi.com
 
 ## Stack
 
-- Next.js 14 (App Router)
-- React 18 + TypeScript
+- Next.js 16 (App Router)
+- React 19 + TypeScript
 - Tailwind CSS
 - Deployed on Vercel
 
 ## Getting started
 
+Requires Node.js 24 (see `.nvmrc`). With nvm:
+
 ```bash
+nvm use
 npm install
 npm run dev
 ```
