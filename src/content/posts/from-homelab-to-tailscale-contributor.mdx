@@ -1,0 +1,60 @@
+---
+title: "From Homelab User to Tailscale Contributor"
+description: "I run Tailscale every day across my homelab, so I went looking for a good first issue and opened my first PR to it. The lesson was about preparation, not code."
+pubDate: "2026-06-28"
+draft: true
+tags: ["go", "open-source", "tailscale"]
+---
+
+I run Tailscale every day. An M4 Mac mini in my homelab runs my media stack plus Tailscale so I can reach everything from my phone or iPad, and Claude Code lives in a tmux session on that machine that I can drive from the couch. When a tool is woven that deeply into your daily life, contributing to it stops feeling like a stretch and starts feeling obvious. So I opened my first pull request to `tailscale/tailscale`.
+
+This post is less about the code, which is small, and more about what made the PR clean. I spent more time reading than writing.
+
+## Finding the right first issue
+
+I went through the `good first issue` queue and picked [#20018](https://github.com/tailscale/tailscale/issues/20018): a request to consolidate a "parse a string, fall back to a default" pattern that was duplicated across the codebase into a small `util/def` package. Self-contained, idiomatic Go, low blast radius.
+
+Half of it had already been handled in a sibling PR. The remaining half was the environment-variable variants of the helpers, and a maintainer had already commented on the issue describing exactly what was left. That is the ideal shape for a first PR: small, well-defined, and clearly wanted.
+
+## Preparation beat code
+
+Here is the actual lesson. Before writing anything, I read the review thread on the already-merged sibling PR in full. The maintainer had left a trail of exactly what he cared about, and I treated those comments as a free specification:
+
+- DCO sign-off on every commit.
+- A `make depaware` check that had failed CI on that PR. Tailscale tracks its dependency graph and fails builds that change it unexpectedly.
+- Go test-naming conventions and blackbox `_test` packages.
+- Scope discipline. He had flagged one call site, the k8s-operator's `opt.Bool` path, as intentional and not to be touched.
+
+So I scoped my change to exactly the helpers requested, left the flagged path alone, and front-loaded every concern before he had to raise it.
+
+## The change
+
+I added environment-variable parse-with-fallback helpers to `util/def` and migrated `cmd/containerboot` off its private copies.
+
+```go
+// EnvBool returns the boolean value of the environment variable named by key,
+// or def if the variable is unset or does not parse as a bool.
+func EnvBool(key string, def bool) bool {
+	v, ok := os.LookupEnv(key)
+	if !ok {
+		return def
+	}
+	return Bool(v, def)
+}
+```
+
+Net diff was about +222 / -90. Small, but real code in a respected infrastructure and networking codebase.
+
+## Verifying before opening
+
+I ran the project's own checks locally before opening the PR: `make depaware`, `go test ./util/def`, and the Linux vet. DCO passed on the first push and CI came up green. Nothing makes a worse first impression than a red CI run a maintainer has to babysit through.
+
+## What I would tell past me
+
+- Read the adjacent history before you touch anything. A maintainer's past review comments are the closest thing to a written spec you will get for free.
+- A small, obviously correct, tightly scoped diff beats an ambitious one in an unfamiliar repo. You are buying trust, not showing off.
+- Reproduce their CI gates locally. If a project has a custom check like `depaware`, run it before you open, not after it goes red.
+
+Honest caveat: as I write this, the PR is open, not merged. I am not going to dress up a pending contribution as a shipped win. The issue lists more call sites, so a clean follow-up is the natural next move, and sustained contribution is a better signal than a one-off anyway.
+
+If you already run a piece of open infrastructure every day, that familiarity is an unfair advantage for contributing to it. The rough edges you have already felt are your issue queue.

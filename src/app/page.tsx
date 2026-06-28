@@ -4,6 +4,7 @@ const EMAIL = "nrossi0530@gmail.com";
 
 const links = [
   { label: "Resume", href: "/Nick-Rossi-Resume.pdf", newTab: true, primary: true },
+  { label: "Writing", href: "/blog" },
   { label: "Email", href: `mailto:${EMAIL}` },
   { label: "LinkedIn", href: "https://www.linkedin.com/in/nickrossi2/", newTab: true },
   { label: "GitHub", href: "https://github.com/nicholasrossi0530", newTab: true },
