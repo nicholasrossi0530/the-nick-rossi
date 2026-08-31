@@ -45,7 +45,7 @@ const experience = [
     period: "Apr 2025 to Present",
     tags: ["TypeScript", "NestJS", "Node.js", "Flutter", "React", "Azure DevOps"],
     summary:
-      "I build and operate the Online Check-In (OLCI) platform end to end across a Flutter mobile app, a TypeScript and NestJS middleware layer, and a React web client, the system more than 1,800 Sport Clips franchise locations use to run their real-time customer lineups. My work centers on middleware architecture, mobile performance, and the CI/CD that ships all three clients. I was rated Exceeds Expectations across every category in my most recent review, with a promotion to Senior Engineer in progress.",
+      "I build and operate the Online Check-In (OLCI) platform end to end across a Flutter mobile app, a TypeScript and NestJS middleware layer, and a React web client, the system more than 1,800 Sport Clips franchise locations use to run their real-time customer lineups. My work centers on middleware architecture, mobile performance, and the CI/CD that ships all three clients. I was rated Exceeds Expectations across every category in my most recent review.",
     points: [
       "Cut mobile app cold-start time by 76% (roughly 7.5s to 1.8s) with six client-side fixes and no backend changes. The largest was a viewport bug sending screen pixels instead of geographic degrees, which had been forcing the store API to scan thousands of locations on every launch.",
       "Diagnosed and resolved a production bug that left map pins untappable on the store locator, tracing nine distinct root causes spanning Flutter, native iOS, and native Android in a single, fully documented pull request.",

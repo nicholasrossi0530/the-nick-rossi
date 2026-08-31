@@ -41,7 +41,6 @@ export function getAllPosts(): PostMeta[] {
     .map((f) => readFile(f))
     .filter((p) => showDrafts || !p.draft)
     .sort((a, b) => +new Date(b.pubDate) - +new Date(a.pubDate))
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     .map(({ content, ...meta }) => meta)
 }
 
