@@ -18,7 +18,7 @@ export const BLOG_DESCRIPTION =
 export const social = {
   linkedin: 'https://www.linkedin.com/in/nickrossi2/',
   github: 'https://github.com/nicholasrossi0530',
-  instagram: 'https://www.instagram.com/nickrossi.eth/',
+  instagram: 'https://www.instagram.com/the.nickrossi/',
 }
 
 export type Project = {
