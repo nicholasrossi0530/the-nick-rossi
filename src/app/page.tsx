@@ -14,6 +14,13 @@ const links = [
 
 const projects = [
   {
+    name: "CrustLogic",
+    blurb:
+      "An offline-first, event-sourced point of sale I built and run for a family pizzeria in Las Vegas. A Go binary on a mini PC in the shop owns a SQLite event log, a Flutter tablet takes counter orders, and web orders land in the same kitchen queue. The write-up covers the architecture, the hardware, and what broke.",
+    tags: ["Go", "Flutter", "SQLite", "Event sourcing", "Stripe", "Docker"],
+    href: "https://www.crustlogic.com/",
+  },
+  {
     name: "Sam Rossi Music",
     blurb:
       "A custom site for jazz drummer Sam Rossi with a bespoke audio experience: a persistent mini-player that survives page navigation, waveform scrubbing with precomputed peaks, OS and lock-screen media controls, and a vinyl record you can drag to scratch through a track. Statically generated with structured data for SEO.",
@@ -30,8 +37,8 @@ const projects = [
   {
     name: "Broadway Pizzeria",
     blurb:
-      "A clean, fast website for a long-running family pizzeria in Las Vegas: menu, ordering, and location for a local business.",
-    tags: ["Next.js", "React", "Tailwind"],
+      "The online ordering storefront for a 30-year family pizzeria in Las Vegas, wired into CrustLogic. Orders are priced and staged on the server before hosted checkout, so a paid web order lands in the same kitchen queue as the counter, and a duplicate payment webhook is a no-op.",
+    tags: ["Next.js", "React", "Tailwind", "Stripe"],
     href: "https://www.broadwaypizzerialv.com/",
   },
 ];
@@ -43,18 +50,36 @@ const experience = [
     href: "https://www.sportclipsinc.com/",
     note: "",
     period: "Apr 2025 to Present",
-    tags: ["TypeScript", "NestJS", "Node.js", "Flutter", "React", "Azure DevOps"],
+    tags: ["TypeScript", "NestJS", "Node.js", "Redis", "Flutter", "React", "Azure DevOps"],
     summary:
-      "I build and operate the Online Check-In (OLCI) platform end to end across a Flutter mobile app, a TypeScript and NestJS middleware layer, and a React web client, the system more than 1,800 Sport Clips franchise locations use to run their real-time customer lineups. My work centers on middleware architecture, mobile performance, and the CI/CD that ships all three clients. I was rated Exceeds Expectations across every category in my most recent review.",
+      "I build and operate the Online Check-In (OLCI) platform end to end across a Flutter mobile app, a TypeScript and NestJS middleware layer, and a React web client, the system more than 1,800 Sport Clips franchise locations use to run their real-time customer lineups. My work centers on middleware architecture, mobile performance, and the CI/CD that ships all three clients. I have been rated Exceeds Expectations in three consecutive reviews.",
     points: [
+      "Took a shared Redis cache from my own proposal to production in front of a rate-limited third-party system the whole business depends on: a poller behind a distributed lock, fallback to the source on misses, recovery when the lock holder dies mid-run, and metrics on every layer. It cut upstream calls about 80% at a 99.9% hit rate, and I re-planned the remaining phases when production data showed a cheaper path.",
       "Cut mobile app cold-start time by 76% (roughly 7.5s to 1.8s) with six client-side fixes and no backend changes. The largest was a viewport bug sending screen pixels instead of geographic degrees, which had been forcing the store API to scan thousands of locations on every launch.",
       "Diagnosed and resolved a production bug that left map pins untappable on the store locator, tracing nine distinct root causes spanning Flutter, native iOS, and native Android in a single, fully documented pull request.",
       "Re-architected stylist wait times from a single shared model into accurate per-client times, collapsing two endpoints into one consolidated API and fixing five follow-on regressions across web and mobile after launch.",
       "Drove a middleware-first refactor of stylist display logic across all three clients, extracting it into a shared library to eliminate long-standing platform inconsistencies.",
       "Led the Map Pin project end to end: fixed a high-visibility map-render flicker bug in production and shipped real-time, context-aware store status indicators (Closing Soon, Opens Soon, lineup full).",
       "Rebuilt the Azure DevOps pipelines around parallelism and change detection, cutting mobile build time 43% and release time 46%, and web and middleware runtime 31%, with no added infrastructure cost.",
-      "Designed a feature-flagged store-name normalization service validated against the full 1,800+ store footprint, and authored the cross-cutting spec and 25 user stories for a new Twilio-based notification capability.",
-      "One of the team's highest-volume contributors, with 70 merged pull requests and 92 peer reviews over six months.",
+      "Designed a feature-flagged store-name normalization service validated against the full 1,800+ store footprint, and blocked a data-source switch that would have silently renamed 1,314 stores.",
+      "Scoped and wrote every ticket for a director-requested Twilio messaging opt-out feature, had the team review them before estimation, and led its delivery through another engineer as reviewer.",
+      "One of the team's highest-volume contributors: 154 merged pull requests in 2026 and code review at roughly 2.5 to 3 times the team average.",
+    ],
+  },
+  {
+    role: "Founder and Engineer",
+    company: "CrustLogic Systems LLC",
+    href: "https://www.crustlogic.com/",
+    note: "side project",
+    period: "May 2026 to Present",
+    tags: ["Go", "Flutter", "SQLite", "Stripe", "Next.js", "Docker"],
+    summary:
+      "An offline-first, event-sourced point of sale and online ordering system I built solo. It runs a 30-year family pizzeria in Las Vegas, its first paying customer. I founded the LLC and own the product, architecture, deployment, and on-site install.",
+    points: [
+      "Runs the store's counter, phone, and online orders in production: more than 3,000 orders in October 2026, with in-store card payments on Stripe Terminal and online payments through Stripe Connect.",
+      "Reconciled the money path both ways: across 20 business days, all 1,459 Stripe charges matched a payment in the event log and every logged card payment matched a charge, with zero duplicates, zero disputes, and zero unpaid orders.",
+      "Architected it offline-first in Go: a local SQLite event log is authoritative during service, so the tablets keep taking orders and printing kitchen tickets through internet outages.",
+      "Built the operations layer for a remote, single-operator deployment: continuous delivery to the on-site server over Tailscale, over-the-air tablet patches, off-site log replication, and an uptime heartbeat that pages when online ordering goes down.",
     ],
   },
   {
@@ -145,8 +170,8 @@ export default function Home() {
           I&apos;m a software engineer based in the Austin, Texas area. I work across the
           stack with a focus on backend services, APIs, and platform engineering
           (TypeScript, Node, Go, and Flutter), and I like owning systems end to end, from
-          API and data design through shipping and operating them. Outside of work I build
-          open-source products for real users.
+          API and data design through shipping and operating them. Outside of work I built
+          and run CrustLogic, the point of sale behind a family pizzeria in Las Vegas.
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           {links.map((l) => (
