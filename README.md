@@ -87,7 +87,7 @@ Body in Markdown or MDX.
 
 ## Security
 
-`next.config.ts` sends `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, and a restrictive `Permissions-Policy`, and drops `X-Powered-By`. Vercel adds HSTS. External links use `rel="noopener noreferrer"`. There's no Content Security Policy yet: Next inlines its hydration scripts, so a useful policy needs nonces, and nonces force every page to render on request instead of being served static.
+`next.config.ts` sends HSTS with `includeSubDomains`, `Cross-Origin-Opener-Policy: same-origin`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, and a restrictive `Permissions-Policy`, and drops `X-Powered-By`. External links use `rel="noopener noreferrer"`. There's no Content Security Policy yet: Next inlines its hydration scripts, so a useful policy needs nonces, and nonces force every page to render on request instead of being served static.
 
 ## Deploying
 
