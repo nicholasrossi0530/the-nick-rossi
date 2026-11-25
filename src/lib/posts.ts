@@ -12,6 +12,7 @@ export type PostMeta = {
   pubDate: string // ISO string
   draft: boolean
   tags: string[]
+  readingMinutes: number
 }
 
 export type Post = PostMeta & { content: string }
@@ -29,6 +30,7 @@ function readFile(file: string): Post {
       : new Date().toISOString(),
     draft: Boolean(data.draft ?? false),
     tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
+    readingMinutes: Math.max(1, Math.round(content.split(/\s+/).filter(Boolean).length / 230)),
     content,
   }
 }

@@ -1,9 +1,13 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { MDXRemote } from 'next-mdx-remote/rsc'
-import { getAllPosts, getPost } from '@/lib/posts'
+import { AuthorCard } from '@/components/author-card'
+import { JsonLd } from '@/components/json-ld'
+import { PostList } from '@/components/post-list'
+import { TagList, formatDate } from '@/components/ui'
 import { mdxComponents } from '@/components/mdx'
+import { SITE_NAME, SITE_URL } from '@/content/site'
+import { getAllPosts, getPost } from '@/lib/posts'
 
 export const dynamicParams = false
 
@@ -11,24 +15,15 @@ export function generateStaticParams() {
   return getAllPosts().map((p) => ({ slug: p.slug }))
 }
 
-const fmt = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  })
+type Props = { params: Promise<{ slug: string }> }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const post = getPost(slug)
   if (!post) return {}
+  // The share image comes from ./opengraph-image.tsx.
   return {
-    title: `${post.title} | Nick Rossi`,
+    title: `${post.title} | ${SITE_NAME}`,
     description: post.description,
     alternates: { canonical: `/blog/${slug}` },
     openGraph: {
@@ -36,6 +31,9 @@ export async function generateMetadata({
       description: post.description,
       type: 'article',
       url: `/blog/${slug}`,
+      publishedTime: post.pubDate,
+      authors: [SITE_NAME],
+      tags: post.tags,
     },
     twitter: {
       card: 'summary_large_image',
@@ -45,48 +43,55 @@ export async function generateMetadata({
   }
 }
 
-export default async function PostPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}) {
+export default async function PostPage({ params }: Props) {
   const { slug } = await params
   const post = getPost(slug)
   if (!post || (post.draft && process.env.NODE_ENV === 'production')) notFound()
 
+  const morePosts = getAllPosts()
+    .filter((p) => p.slug !== slug)
+    .slice(0, 3)
+
+  const articleJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description: post.description,
+    datePublished: post.pubDate,
+    url: `${SITE_URL}/blog/${slug}`,
+    image: `${SITE_URL}/blog/${slug}/opengraph-image`,
+    keywords: post.tags.join(', '),
+    author: { '@type': 'Person', name: SITE_NAME, url: SITE_URL },
+  }
+
   return (
-    <main className="mx-auto max-w-2xl px-6 py-16">
-      <Link
-        href="/blog"
-        className="text-sm text-gray-500 underline-offset-2 hover:underline"
-      >
-        &larr; Writing
-      </Link>
-      <article className="mt-6">
+    <div className="mx-auto max-w-2xl px-6 py-16">
+      <JsonLd data={articleJsonLd} />
+      <article>
         <header>
-          <h1 className="text-3xl font-bold leading-tight md:text-4xl">
-            {post.title}
-          </h1>
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-500">
-            <time dateTime={post.pubDate}>{fmt(post.pubDate)}</time>
-            {post.tags.length > 0 && (
-              <span className="flex flex-wrap gap-2">
-                {post.tags.map((t) => (
-                  <span
-                    key={t}
-                    className="rounded-full border border-gray-300 px-2.5 py-0.5 text-xs text-gray-500"
-                  >
-                    #{t}
-                  </span>
-                ))}
-              </span>
-            )}
+          <h1 className="text-3xl font-bold leading-tight md:text-4xl">{post.title}</h1>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-gray-600 dark:text-gray-400">
+            <time dateTime={post.pubDate}>{formatDate(post.pubDate)}</time>
+            <span aria-hidden="true">&middot;</span>
+            <span>{post.readingMinutes} min read</span>
+            <TagList tags={post.tags.map((t) => `#${t}`)} label="Tags" />
           </div>
         </header>
         <div className="mt-8">
           <MDXRemote source={post.content} components={mdxComponents} />
         </div>
       </article>
-    </main>
+
+      <AuthorCard />
+
+      {morePosts.length > 0 && (
+        <section aria-labelledby="more-writing" className="mt-12">
+          <h2 id="more-writing" className="mb-6 text-xl font-bold">
+            More writing
+          </h2>
+          <PostList posts={morePosts} />
+        </section>
+      )}
+    </div>
   )
 }
