@@ -51,7 +51,8 @@ export default function Home() {
           src="/hero.jpg"
           alt="Nick Rossi standing on a volcanic ridge"
           fill
-          priority
+          preload
+          fetchPriority="high"
           sizes="100vw"
           className="object-cover"
         />
