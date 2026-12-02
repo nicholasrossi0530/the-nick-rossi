@@ -1,0 +1,98 @@
+---
+title: "Matching Every Card Charge, Both Ways"
+description: "My dad's pizzeria runs on a point of sale I built. Three weeks after I stopped watching it, all 1,459 card charges matched the order log in both directions. Here is what it took to get there, including the double charge in week one."
+pubDate: "2026-12-02"
+draft: false
+tags: ["payments", "go", "crustlogic"]
+---
+
+My dad's pizzeria in Las Vegas runs on [CrustLogic](https://www.crustlogic.com/), a point of sale I built. A Go service on a mini PC in the back of the shop keeps an event log of every order and every payment. Card payments go through Stripe: a reader on the counter, hosted checkout for online orders.
+
+That gives every card payment two independent records. Stripe has the charge. The shop's event log has the payment. If the software is right, those two lists describe the same money.
+
+On November 1 I checked them against each other for the first time in three weeks. Over 20 business days and 2,049 orders, all 1,459 card charges matched a payment in the log, and every card payment in the log matched a charge. No duplicates, no disputes, and the nightly summary email agreed with the system to the cent.
+
+The three weeks were not a plan. The nightly check that normally reads production had quietly stopped running, and nobody looked until I did. That made it a better test than anything I would have designed: nobody was watching, and the money still came out clean.
+
+This post is about why the check runs in both directions, and the incidents that taught me each half.
+
+## Two directions, two different failures
+
+Checking one direction catches one kind of bug.
+
+**Every charge should have a payment in the log.** If it does not, a customer paid and the system does not know. That order shows as unpaid, which invites someone to collect again.
+
+**Every logged card payment should have a charge.** If it does not, the system believes money arrived that never did.
+
+The first direction is the dangerous one, and it is invisible from inside the system. Every report the shop's software can produce is built from its own log. A charge with no payment record does not appear in any of them. You can only find it from the processor's side.
+
+I learned that in the first week.
+
+## Week one: the double charge
+
+On August 27, during dinner, a customer paid for a $21.94 order on the counter reader. The reader beeped approval. The tablet showed an error. The person at the counter did the reasonable thing: two instruments disagreed, and he trusted the system over the beep. He pressed retry. The card was charged again.
+
+I found it from Texas about fifteen minutes later, by pulling the day's charges from Stripe after errors showed up in Sentry. Two successful charges, same card, same amount, same order. And the shop's log held **zero** payment records for that order. It showed as unpaid.
+
+The retry was the amplifier, not the cause. The cause was that a capture Stripe had already completed never got recorded. Stripe documents this case directly: a reader timeout does not mean the card was not read, and you should retrieve the payment before retrying. My code returned the error and recorded nothing. Nothing capped it at two, either. A third press would have charged a third time.
+
+The refund was easy. The fix was two layers:
+
+- **The tablet stops offering a bare retry.** The old screen treated every timeout as "no card was read" and put a "Try card again" button under it. Neither part was known. Now, when the tablet cannot tell whether the customer was charged, it says exactly that. It checks the order's payment records and the in-flight payment with Stripe, and it offers no retry and no cash until both say no money moved. Both of those take more money, and the only safe next step is to find out what already happened.
+- **The server refuses to take money twice.** Collecting on an order that already holds a payment returns a 409, and that refusal is logged as a warning on purpose, with one grouping key, so the count over time is visible in one place.
+
+The first layer makes the honest answer the easy one for the operator. The second is the mechanical guarantee. I wanted both, because the first only works when the screen tells the truth.
+
+## Week three: the guard doing its job
+
+On September 12, a $101.11 dine-in order hit the same shape. The reader timed out, then reported busy, and the charge succeeded anyway. Fifty-six seconds later the operator reached for "Paid on the old register." The server refused it three times with "order already has a payment," and the order ended holding exactly one payment.
+
+That is the August scenario arriving again and stopping where it should. It also surfaced a smaller bug: my analytics event for that button fired on the press, not on the server's answer, so analytics counted a payment the server had refused. Same lesson in miniature. Count money from the record of money, not from the attempt.
+
+## The invariant underneath
+
+Both guards sit on one rule in the order aggregate. A payment can never take the total collected past what the order costs:
+
+```go
+// The invariant. Captures minus refunds must not exceed the grand total.
+// AmountPaid already nets voids and refunds out, so a corrected payment
+// re-opens room for the recapture rather than blocking it.
+if o.AmountPaid()+amount > o.grandTotalWith(cmd.PendingTip) {
+	if !cmd.AllowOverpayment {
+		return CaptureDecision{}, ErrPaymentExceedsBalance
+	}
+	d.Overridden = true
+}
+```
+
+That check lives in one pure function that decides what a capture would do. The HTTP layer calls it before it touches the payment gateway, and the aggregate calls the same function when it records the event, so the two answers cannot drift apart.
+
+Webhooks get the same treatment from the other side. Stripe retries a webhook it thinks failed, so the same payment can arrive more than once. A capture carries an idempotency key, and a second delivery of the same capture resolves to the original result instead of a second payment. A duplicate webhook is a no-op.
+
+## The $1.05 that a two-way match would have missed
+
+The incident that taught me the most passed both of those guards in the worst possible way.
+
+On September 17, the first customer ever to use one particular coupon online paid $104.87. The kitchen never saw the order.
+
+The coupon's price lived in two places, and they disagreed. Checkout billed the coupon's flat price. The order, priced from the menu, came to $103.82, because one pizza size carries a pickup discount the coupon price never inherited. When the payment arrived, the server saw a payment $1.05 larger than the order and refused it, exactly as the invariant says. The refusal rolled the whole order back.
+
+So the guard was right about the math and wrong about the timing. It ran after the card was charged. The customer had paid, and there was no order.
+
+There was a tell I only appreciated later: the tax. Checkout charged tax on the discounted base and billed the undiscounted coupon price, so the $1.05 gap already existed inside checkout before the server ever saw it. The webhook arrived four times over five hours as Stripe retried it, and every delivery was refused again, because an overpayment can never succeed by being sent again. Four alerts, one incident.
+
+Pulling the coupon from the menu took effect immediately with no deploy, and three more online orders went through clean later that day. The shop rang the customer's order by hand at the correct price, and I refunded the $1.05.
+
+Here is the part I keep coming back to. If the server had simply accepted that payment, the two-way match would have passed. Stripe would show $104.87, the log would show $104.87, and they would agree perfectly. **Matching both ways proves the records agree with each other. It does not prove the customer was charged the right price.** That is a different check: the amount about to be charged has to be compared with the order's own total *before* the card is charged, from a single pricing path. The coupon now prices the same way on both paths, and it stays switched off until a second question about its printed price is settled.
+
+## Two smaller lessons from doing the check by hand
+
+**A reconciliation that is one cent short is probably your arithmetic.** On one busy Saturday, the platform-fee math came out one cent off Stripe's figure. The cause was me summing the wrong discount field, which silently added zero. Debug the check before you report the defect.
+
+**A status field is not a ledger.** At one point an order's `payment_status` read `pending` while the order held a settled cash payment. Every number built on that field became a floor, not a value. The reconciliation counts payment records, not statuses.
+
+## What the clean three weeks actually prove
+
+The 20-day result means three things held with nobody watching: no card payment went unrecorded, no recorded card payment was imaginary, and no order was charged twice. It does not cover cash, which has its own end-of-day count. And as the coupon showed, it does not cover pricing.
+
+The check that found all of this is not sophisticated. It is two lists and a comparison, run from both ends, against a source of truth the system does not control. The most useful thing about it is that it does not trust anything the system says about itself.
