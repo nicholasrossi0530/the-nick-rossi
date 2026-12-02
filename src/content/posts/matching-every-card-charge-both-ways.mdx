@@ -10,7 +10,7 @@ My dad's pizzeria in Las Vegas runs on [CrustLogic](https://www.crustlogic.com/)
 
 That gives every card payment two independent records. Stripe has the charge. The shop's event log has the payment. If the software is right, those two lists describe the same money.
 
-In late October I checked them against each other for the first time in three weeks. Over 20 business days and 2,049 orders, all 1,459 card charges matched a payment in the log, and every card payment in the log matched a charge. No duplicates, no disputes, and the nightly summary email agreed with the system to the cent.
+On November 1 I checked them against each other for the first time in three weeks. Over 20 business days and 2,049 orders, all 1,459 card charges matched a payment in the log, and every card payment in the log matched a charge. No duplicates, no disputes, and the nightly summary email agreed with the system to the cent.
 
 The three weeks were not a plan. The nightly check that normally reads production had quietly stopped running, and nobody looked until I did. That made it a better test than anything I would have designed: nobody was watching, and the money still came out clean.
 
