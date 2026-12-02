@@ -4,9 +4,11 @@ import { JsonLd } from '@/components/json-ld'
 import { PostList } from '@/components/post-list'
 import { NewTabHint, SectionHeading, TagList } from '@/components/ui'
 import {
+  ALTERNATE_NAMES,
   DESCRIPTION,
   EMAIL,
   FOCUS,
+  PERSON_ID,
   RESUME_HREF,
   SITE_NAME,
   SITE_URL,
@@ -26,16 +28,67 @@ const contactLinks = [
 
 const hostname = (href: string) => new URL(href).hostname.replace(/^www\./, '')
 
-const personJsonLd = {
+// One graph: the Person, the WebSite (so search shows "Nick Rossi" as the site
+// name instead of the domain), and the company Nick founded.
+const structuredData = {
   '@context': 'https://schema.org',
-  '@type': 'Person',
-  name: SITE_NAME,
-  url: SITE_URL,
-  image: `${SITE_URL}/headshot.jpg`,
-  jobTitle: TAGLINE,
-  description: DESCRIPTION,
-  address: { '@type': 'PostalAddress', addressLocality: 'Austin', addressRegion: 'TX' },
-  sameAs: [social.linkedin, social.github],
+  '@graph': [
+    {
+      '@type': 'Person',
+      '@id': PERSON_ID,
+      name: SITE_NAME,
+      alternateName: ALTERNATE_NAMES,
+      givenName: 'Nicholas',
+      familyName: 'Rossi',
+      url: SITE_URL,
+      image: `${SITE_URL}/headshot.jpg`,
+      jobTitle: TAGLINE,
+      description: DESCRIPTION,
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Austin',
+        addressRegion: 'TX',
+        addressCountry: 'US',
+      },
+      worksFor: {
+        '@type': 'Organization',
+        name: 'Sport Clips Haircuts',
+        url: 'https://www.sportclipsinc.com/',
+      },
+      alumniOf: {
+        '@type': 'CollegeOrUniversity',
+        name: 'Southern Utah University',
+        url: 'https://www.suu.edu/',
+      },
+      knowsAbout: [
+        'Backend engineering',
+        'Payments',
+        'Caching',
+        'Offline-first systems',
+        'Event sourcing',
+        'Point of sale systems',
+        'Go',
+        'TypeScript',
+        'NestJS',
+        'Flutter',
+      ],
+      sameAs: [social.linkedin, social.github, social.instagram],
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      name: SITE_NAME,
+      alternateName: ['thenickrossi.com', ...ALTERNATE_NAMES],
+      url: SITE_URL,
+      publisher: { '@id': PERSON_ID },
+    },
+    {
+      '@type': 'Organization',
+      name: 'CrustLogic Systems LLC',
+      url: social.crustlogic,
+      founder: { '@id': PERSON_ID },
+    },
+  ],
 }
 
 export default function Home() {
@@ -43,7 +96,7 @@ export default function Home() {
 
   return (
     <>
-      <JsonLd data={personJsonLd} />
+      <JsonLd data={structuredData} />
 
       {/* Hero */}
       <section className="relative h-[42vh] min-h-[280px] w-full">
@@ -73,8 +126,8 @@ export default function Home() {
           <Image src="/headshot.jpg" alt="Nick Rossi" fill sizes="112px" className="object-cover" />
         </div>
         <p className="text-lg leading-8">
-          I&apos;m a backend software engineer based in the Austin, Texas area. I work
-          across the stack with a focus on backend services, APIs, and platform
+          I&apos;m Nick (Nicholas) Rossi, a backend software engineer based in the
+          Austin, Texas area. I work across the stack with a focus on backend services, APIs, and platform
           engineering (TypeScript, Node, Go, and Flutter), and I like owning systems end
           to end, from API and data design through shipping and operating them. Outside of
           work I built and run CrustLogic, the point of sale behind a family pizzeria in
