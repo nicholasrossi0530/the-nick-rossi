@@ -6,7 +6,7 @@ import { JsonLd } from '@/components/json-ld'
 import { PostList } from '@/components/post-list'
 import { TagList, formatDate } from '@/components/ui'
 import { mdxComponents } from '@/components/mdx'
-import { SITE_NAME, SITE_URL } from '@/content/site'
+import { PERSON_ID, SITE_NAME, SITE_URL } from '@/content/site'
 import { getAllPosts, getPost } from '@/lib/posts'
 
 export const dynamicParams = false
@@ -61,7 +61,7 @@ export default async function PostPage({ params }: Props) {
     url: `${SITE_URL}/blog/${slug}`,
     image: `${SITE_URL}/blog/${slug}/opengraph-image`,
     keywords: post.tags.join(', '),
-    author: { '@type': 'Person', name: SITE_NAME, url: SITE_URL },
+    author: { '@type': 'Person', '@id': PERSON_ID, name: SITE_NAME, url: SITE_URL },
   }
 
   return (

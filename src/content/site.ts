@@ -3,6 +3,10 @@
 // The apex domain 308-redirects to www, so www is the canonical origin.
 export const SITE_URL = 'https://www.thenickrossi.com'
 export const SITE_NAME = 'Nick Rossi'
+// The legal first name, so a search for "Nicholas Rossi" can find the site.
+export const ALTERNATE_NAMES = ['Nicholas Rossi', 'Nicholas A. Rossi']
+// One stable id for the Person entity, shared by every page's structured data.
+export const PERSON_ID = 'https://www.thenickrossi.com/#person'
 export const EMAIL = 'nrossi0530@gmail.com'
 export const RESUME_HREF = '/Nick-Rossi-Resume.pdf'
 
@@ -19,6 +23,7 @@ export const social = {
   linkedin: 'https://www.linkedin.com/in/nickrossi2/',
   github: 'https://github.com/nicholasrossi0530',
   instagram: 'https://www.instagram.com/the.nickrossi/',
+  crustlogic: 'https://www.crustlogic.com/',
 }
 
 export type Project = {
