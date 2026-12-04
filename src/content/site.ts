@@ -62,6 +62,13 @@ export const projects: Project[] = [
     tags: ['Go', 'Golden testing', 'Fuzzing', 'GitHub Actions', 'ESC/POS'],
     href: 'https://github.com/nicholasrossi0530/escpos-render',
   },
+  {
+    name: 'CivicWatch',
+    blurb:
+      'An open-source tool that watches small-city meeting portals and alerts residents before a vote, not after. It indexes agendas along with the staff-report packets behind them, where the dollar amounts actually live, and runs as one Go binary on your own machine. It covers 6,395 meetings across eight Texas cities, and its published reports withhold private residents\' names.',
+    tags: ['Go', 'SQLite FTS5', 'Scraping', 'Geocoding', 'Civic tech'],
+    href: 'https://github.com/nicholasrossi0530/civicwatch',
+  },
 ]
 
 export type OpenSourceWork = {
@@ -73,6 +80,13 @@ export type OpenSourceWork = {
 }
 
 export const openSource: OpenSourceWork[] = [
+  {
+    name: 'CivicWatch',
+    role: 'Author and maintainer, MIT',
+    summary:
+      'v0.1.0 (December 2026) parses council votes out of published minutes and alerts on rezonings near a home address or bonds over a threshold. Every published number is generated from the data by the tool itself.',
+    href: 'https://github.com/nicholasrossi0530/civicwatch',
+  },
   {
     name: 'escpos-render',
     role: 'Author and maintainer, MIT',
