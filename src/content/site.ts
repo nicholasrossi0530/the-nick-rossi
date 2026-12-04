@@ -38,7 +38,7 @@ export const projects: Project[] = [
     name: 'CrustLogic',
     blurb:
       'An offline-first, event-sourced point of sale I built and run for a family pizzeria in Las Vegas. A Go binary on a mini PC in the shop owns a SQLite event log, a Flutter tablet takes counter orders, and web orders land in the same kitchen queue. The write-up covers the architecture, the hardware, and what broke.',
-    tags: ['Go', 'Flutter', 'SQLite', 'Event sourcing', 'Stripe', 'Docker'],
+    tags: ['Go', 'Flutter', 'SQLite', 'Event sourcing', 'Stripe', 'OpenTelemetry'],
     href: 'https://www.crustlogic.com/',
   },
   {
@@ -56,11 +56,37 @@ export const projects: Project[] = [
     href: 'https://www.broadwaypizzerialv.com/',
   },
   {
-    name: 'Kingdom of Crowns',
+    name: 'escpos-render',
     blurb:
-      'A dashboard for the Kingdom of Crowns NFT project that reads on-chain data to track owners and completed sets, giving collectors and the project a simple view of progress.',
-    tags: ['Next.js', 'TypeScript', 'wagmi', 'ethers.js', 'Tailwind'],
-    href: 'https://www.kingdomofcrowns.xyz/',
+      'An open-source virtual receipt printer in Go. It reads the raw bytes a point of sale sends to an ESC/POS printer and renders them to deterministic JSON and images, so ticket and receipt layouts can be golden-tested in CI with no printer attached. CrustLogic tests its kitchen tickets against it, and the parser is fuzzed on every pull request.',
+    tags: ['Go', 'Golden testing', 'Fuzzing', 'GitHub Actions', 'ESC/POS'],
+    href: 'https://github.com/nicholasrossi0530/escpos-render',
+  },
+]
+
+export type OpenSourceWork = {
+  name: string
+  role: string
+  summary: string
+  href: string
+  writeup?: string
+}
+
+export const openSource: OpenSourceWork[] = [
+  {
+    name: 'escpos-render',
+    role: 'Author and maintainer, MIT',
+    summary:
+      'v0.2.0 (December 2026) adds a one-call golden assertion package for other projects\' print tests, and bounds rendering so a corrupt fixture fails a test instead of exhausting the CI runner.',
+    href: 'https://github.com/nicholasrossi0530/escpos-render',
+  },
+  {
+    name: 'tailscale/tailscale #20277',
+    role: 'Contributor, merged July 2026',
+    summary:
+      'Consolidated duplicated environment-variable parsing into a shared LookupEnv helper in util/def and simplified containerboot to use it, through five review rounds with a Tailscale engineer.',
+    href: 'https://github.com/tailscale/tailscale/pull/20277',
+    writeup: '/blog/from-homelab-to-tailscale-contributor',
   },
 ]
 
