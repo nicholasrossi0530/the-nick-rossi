@@ -14,6 +14,7 @@ import {
   SITE_URL,
   TAGLINE,
   experience,
+  openSource,
   projects,
   social,
 } from '@/content/site'
@@ -177,6 +178,45 @@ export default function Home() {
                   <NewTabHint />
                 </span>
               </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Open source */}
+      <section aria-labelledby="open-source" className="mx-auto max-w-3xl px-6 pb-16">
+        <SectionHeading id="open-source">Open Source</SectionHeading>
+        <ul className="space-y-6">
+          {openSource.map((o) => (
+            <li key={o.name}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <h3 className="text-lg font-bold">
+                  <a
+                    href={o.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-sm underline decoration-gray-300 underline-offset-2 transition-colors hover:text-gray-600 dark:decoration-gray-600 dark:hover:text-gray-300"
+                  >
+                    {o.name}
+                    <NewTabHint />
+                  </a>
+                </h3>
+                <p className="text-sm text-gray-600 dark:text-gray-400">{o.role}</p>
+              </div>
+              <p className="mt-2 text-sm leading-6 text-gray-700 dark:text-gray-300">
+                {o.summary}
+                {o.writeup && (
+                  <>
+                    {' '}
+                    <Link
+                      href={o.writeup}
+                      className="rounded-sm font-medium underline underline-offset-2 hover:text-gray-600 dark:hover:text-gray-300"
+                    >
+                      Read the write-up
+                    </Link>
+                  </>
+                )}
+              </p>
             </li>
           ))}
         </ul>
