@@ -1,60 +1,77 @@
 ---
 title: "From Homelab User to Tailscale Contributor"
-description: "I run Tailscale every day across my homelab, so I went looking for a good first issue and opened my first PR to it. The lesson was about preparation, not code."
+description: "My first PR to Tailscale. Review cut most of my first version, and checking the suggested replacement turned up the one setting it would have broken."
 pubDate: "2026-08-31"
 draft: false
 tags: ["go", "open-source", "tailscale"]
 ---
 
-I run Tailscale every day. An M4 Mac mini in my homelab runs my media stack plus Tailscale so I can reach everything from my phone or iPad, and Claude Code lives in a tmux session on that machine that I can drive from the couch. When a tool is woven that deeply into your daily life, contributing to it stops feeling like a stretch and starts feeling obvious. So I opened my first pull request to `tailscale/tailscale`.
+> **Corrected December 2026.** This post originally described my first draft as if it were what merged, and it showed a helper that was dropped in review. This version covers what actually shipped.
 
-This post is less about the code, which is small, and more about what made the PR clean. I spent more time reading than writing.
+I run Tailscale every day. An M4 Mac mini in my homelab runs my media stack, and Tailscale is how I reach it from my phone or iPad. When I wanted to contribute to an open-source Go project, I started with one I already depended on.
 
-## Finding the right first issue
+My first pull request to `tailscale/tailscale` merged on July 18, 2026. It looked very little like what I had opened three weeks earlier, and the review is the part worth writing about.
 
-I went through the `good first issue` queue and picked [#20018](https://github.com/tailscale/tailscale/issues/20018): a request to consolidate a "parse a string, fall back to a default" pattern that was duplicated across the codebase into a small `util/def` package. Self-contained, idiomatic Go, low blast radius.
+## The issue
 
-Half of it had already been handled in a sibling PR. The remaining half was the environment-variable variants of the helpers, and a maintainer had already commented on the issue describing exactly what was left. That is the ideal shape for a first PR: small, well-defined, and clearly wanted.
+I picked [#20018](https://github.com/tailscale/tailscale/issues/20018) from the `good first issue` queue. It asked for a shared home for a "parse a string, fall back to a default" pattern that was duplicated across the codebase. Someone else had already done the first half in [#20022](https://github.com/tailscale/tailscale/pull/20022), which added a small `util/def` package. A maintainer had described what was left: the environment-variable helpers in `cmd/containerboot`.
 
-## Preparation beat code
+Before writing anything, I read the review thread on that first PR. It told me about the sign-off every commit needs, and about a `make depaware` check that had failed CI there. I had both handled before I opened mine.
 
-Here is the actual lesson. Before writing anything, I read the review thread on the already-merged sibling PR in full. The maintainer had left a trail of exactly what he cared about, and I treated those comments as a free specification:
+That covered the mechanics. It didn't tell me whether my design was any good.
 
-- DCO sign-off on every commit.
-- A `make depaware` check that had failed CI on that PR. Tailscale tracks its dependency graph and fails builds that change it unexpectedly.
-- Go test-naming conventions and blackbox `_test` packages.
-- Scope discipline. He had flagged one call site, the k8s-operator's `opt.Bool` path, as intentional and not to be touched.
+## What I got wrong
 
-So I scoped my change to exactly the helpers requested, left the flagged path alone, and front-loaded every concern before he had to raise it.
+My first version moved five private helpers out of `containerboot` and into `util/def`, with their behavior preserved. The maintainer requested changes, and the question under most of the comments was whether the helpers were worth having at all.
 
-## The change
-
-I added environment-variable parse-with-fallback helpers to `util/def` and migrated `cmd/containerboot` off its private copies.
+Mostly, they weren't. Most of the calls looked like this:
 
 ```go
-// EnvBool returns the boolean value of the environment variable named by key,
-// or def if the variable is unset or does not parse as a bool.
-func EnvBool(key string, def bool) bool {
-	v, ok := os.LookupEnv(key)
-	if !ok {
-		return def
+ClientID: defaultEnv("TS_CLIENT_ID", ""),
+```
+
+With an empty default, that is a longer way to write `os.Getenv("TS_CLIENT_ID")`. So the wrappers came out, and those settings now call `os.Getenv` directly. Where a string setting had a real default, the standard library already had an answer:
+
+```go
+Socket: cmp.Or(os.Getenv("TS_SOCKET"), "/tmp/tailscaled.sock"),
+```
+
+I had put my effort into moving the code cleanly and never asked whether it should exist.
+
+## The one setting that was different
+
+`cmp.Or` was the maintainer's suggestion, and it was a good one. Before applying it, I checked every string setting that had a non-empty default. There were four.
+
+For three of them, an explicitly empty value had never been useful. It produced a broken config, so falling back to the default fixed a few latent bugs along the way.
+
+The fourth was `TS_KUBE_SECRET`. Setting it to an empty string is the documented way to store state on disk instead of in a Kubernetes Secret. `cmp.Or` can't tell "empty" from "not set," so an explicit empty value would have become the default, `"tailscale"`, and quietly turned Secret storage back on. I tried the simple version to be sure, and the existing `kube_disk_storage` test failed.
+
+I kept the distinction for that setting and explained why in the thread. The maintainer suggested giving it a proper helper, and that became the only new function in the PR:
+
+```go
+// LookupEnv retrieves the value of the environment variable named by the key.
+// If the variable is present in the environment the value (which may be
+// empty) is returned. Otherwise, it returns def.
+func LookupEnv(key, def string) string {
+	if v, ok := os.LookupEnv(key); ok {
+		return v
 	}
-	return Bool(v, def)
+	return def
 }
 ```
 
-Net diff was about +222 / -90. Small, but real code in a respected infrastructure and networking codebase.
+Right before merging, the maintainer asked for one more test, so that nobody swaps it back to `cmp.Or` later without knowing what it breaks. That test is in there too.
 
-## Verifying before opening
+## What merged
 
-I ran the project's own checks locally before opening the PR: `make depaware`, `go test ./util/def`, and the Linux vet. DCO passed on the first push and CI came up green. Nothing makes a worse first impression than a red CI run a maintainer has to babysit through.
+[PR #20277](https://github.com/tailscale/tailscale/pull/20277) landed at +155 / -67, and most of the added lines are tests. The maintainer formally requested changes three times. One of those rounds caught a bug in my own test, which didn't restore an environment variable after clearing it.
+
+I used Claude Code on this PR. I'm still the one submitting it, so I check the work and have to be able to explain every changed line without the tool. That matters most when a suggestion looks obviously right, whether it comes from a model or a maintainer.
 
 ## What I would tell past me
 
-- Read the adjacent history before you touch anything. A maintainer's past review comments are the closest thing to a written spec you will get for free.
-- A small, obviously correct, tightly scoped diff beats an ambitious one in an unfamiliar repo. You are buying trust, not showing off.
-- Reproduce their CI gates locally. If a project has a custom check like `depaware`, run it before you open, not after it goes red.
+Read the review history before you touch anything. It's a free spec for how a project works, but it won't tell you whether your idea is right, so ask that separately and ask it first.
 
-[PR #20277](https://github.com/tailscale/tailscale/pull/20277) merged on July 18, 2026, and issue #20018 was closed crediting me by name. That is one contribution, not a track record. The issue lists more call sites, so a clean follow-up is the natural next move, and sustained contribution is a better signal than a one-off anyway.
+Then, when a reviewer hands you a simpler version, check it against every place it will be used. Nearly all of mine were fine. The exception is the reason `LookupEnv` exists.
 
-If you already run a piece of open infrastructure every day, that familiarity is an unfair advantage for contributing to it. The rough edges you have already felt are your issue queue.
+The issue was closed when this merged. It's one contribution, not a track record, and I learned more from the review than from the code I started with.

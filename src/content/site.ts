@@ -98,7 +98,7 @@ export const openSource: OpenSourceWork[] = [
     name: 'tailscale/tailscale #20277',
     role: 'Contributor, merged July 2026',
     summary:
-      'Consolidated duplicated environment-variable parsing into a shared LookupEnv helper in util/def and simplified containerboot to use it, through five review rounds with a Tailscale engineer.',
+      'Replaced most of containerboot\'s private environment-variable helpers with standard library calls, and added def.LookupEnv for the one setting where empty and unset mean different things. Five review rounds with a Tailscale engineer.',
     href: 'https://github.com/tailscale/tailscale/pull/20277',
     writeup: '/blog/from-homelab-to-tailscale-contributor',
   },
