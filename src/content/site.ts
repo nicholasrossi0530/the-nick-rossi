@@ -117,13 +117,13 @@ export type Job = {
 
 export const experience: Job[] = [
   {
-    role: 'Software Engineer II',
+    role: 'Senior Software Engineer',
     company: 'Sport Clips Haircuts',
     href: 'https://www.sportclipsinc.com/',
     period: 'Apr 2025 to Present',
     tags: ['TypeScript', 'NestJS', 'Node.js', 'Redis', 'Flutter', 'React', 'Azure DevOps'],
     summary:
-      'I build and operate the Online Check-In platform end to end across a Flutter mobile app, a TypeScript and NestJS middleware layer, and a React web client, the system more than 1,800 Sport Clips franchise locations use to run their real-time customer lineups. Rated Exceeds Expectations in three consecutive reviews, with 154 merged pull requests in 2026.',
+      'I build and operate the Online Check-In platform end to end across a Flutter mobile app, a TypeScript and NestJS middleware layer, and a React web client, the system more than 1,800 Sport Clips franchise locations use to run their real-time customer lineups. Rated Exceeds Expectations in three consecutive reviews and promoted from Software Engineer II to Senior in December 2026, with 154 merged pull requests in 2026.',
     points: [
       'Took a shared Redis cache from my own proposal to production in front of a rate-limited third-party system the whole business depends on: a poller behind a distributed lock, fallback to the source on misses, recovery when the lock holder dies mid-run, and metrics on every layer. It cut upstream calls about 80% at a 99.9% hit rate.',
       'Cut mobile app cold-start time by 76% (roughly 7.5s to 1.8s) with six client-side fixes and no backend changes. The largest was a viewport bug sending screen pixels instead of geographic degrees, which had been forcing the store API to scan thousands of locations on every launch.',
