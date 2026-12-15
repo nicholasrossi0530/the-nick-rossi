@@ -1,0 +1,82 @@
+---
+title: "Snapshot-Testing a Receipt Printer in CI"
+description: "There is no printer in CI, so printing bugs in POS software ship straight to the kitchen. I built escpos-render, a virtual ESC/POS printer that turns raw printer bytes into golden files a test can compare."
+pubDate: "2026-12-04"
+draft: false
+tags: ["go", "open-source", "testing", "crustlogic"]
+---
+
+My dad's pizzeria in Las Vegas runs on [CrustLogic](https://www.crustlogic.com/), a point of sale I built. When an order comes in, a ticket prints on an Epson TM-U220B impact printer in the kitchen. The code that builds that ticket asked for several lines at double size. The shop told me the whole ticket printed at one size.
+
+Every test I had passed. They compared the bytes my code built against the bytes I expected it to build, and both sides were wrong in the same way. The only thing in the system that knew the truth was the printer, and there is no printer in CI.
+
+That gap is not special to me. If your software prints receipts or kitchen tickets, that output is almost certainly untested, and a layout regression ships straight to a real restaurant during real service. So I wrote [escpos-render](https://github.com/nicholasrossi0530/escpos-render), a virtual ESC/POS printer built for golden tests. It is written in Go and MIT licensed, and v0.2.0 went out on December 4 with the pieces this post is about.
+
+## How it works
+
+ESC/POS is the command language most receipt printers speak: plain text interleaved with short escape sequences. `ESC E 1` turns on bold, `ESC a 1` centers, `ESC d 3` feeds three lines, and `GS V` cuts the paper.
+
+escpos-render takes the same bytes you would send to the printer and parses them into an intermediate representation, an ordered list of text runs with their resolved styles, line feeds, paper cuts, and raster images. Renderers turn that document into output. Canonical JSON is the golden format, with a fixed field order and byte-identical results across runs and platforms. A plain-text rendering and a PNG sit beside it for people to read.
+
+The parser never fails. Bytes it does not understand still consume their arguments, so the stream stays in sync, and the dropped command shows up as a visible `unsupported` element. Nothing a stream asked for goes missing without saying so.
+
+One call is all a POS developer actually touches. Point `escpostest` at your production byte-builder and a golden file:
+
+```go
+import (
+    "github.com/nicholasrossi0530/escpos-render/escpostest"
+    "github.com/nicholasrossi0530/escpos-render/profile"
+)
+
+func TestKitchenTicket(t *testing.T) {
+    raw := myapp.BuildKitchenTicket(order) // your production bytes
+    escpostest.AssertJSON(t, "testdata/kitchen_ticket.json", raw, profile.TMU220B)
+}
+```
+
+From then on, the test fails whenever a change alters what the printer would put on paper. After an intentional change, `go test ./... -escpos.update` rewrites the goldens, and the diff lands in code review like any other.
+
+## What it caught on first use
+
+While wiring it into CrustLogic, I was chasing a different question in Epson's documentation (which font the TM-U220 uses by default) and noticed that `GS !`, the usual command for character size, is not in that model's supported-command list at all. The TM-U220 sizes text through `ESC !` instead. Every double-size line on the shop's tickets was built on `GS !`, so the printer threw all of them away. No assertion against the ticket code's own output could have caught that.
+
+The uncomfortable part is that escpos-render had the same blind spot. The first version applied `GS !` on every profile. Pointed at the broken ticket code, it would have drawn a double-height header the printer prints at single height, and the golden would have certified the bug. Profiles now carry per-model command support, built from each model's published command list rather than the family's, and the TM-U220B profile records `GS !` as ignored.
+
+I took the first goldens against the unmodified ticket code, before fixing anything. That baseline commit is full of `ignored GS !` markers, which made the problem obvious in review before I changed a line of the ticket code. The same pass also turned up a receipt line that overflowed its column and broke a total mid-digit. The fix for the sizes moved the ticket code to `ESC !`.
+
+What I took from it: a virtual device that is more capable than the real one is worse than no virtual device. It converts an unknown into a false pass.
+
+## Determinism is the product
+
+A golden file that flakes teaches people to regenerate it without reading the diff, and from then on it protects nothing. So the rules are strict:
+
+- The bitmap font ships with the tool and is hard-thresholded. It never touches a system font, and there is no anti-aliasing to vary.
+- Layout math is integer only. Both renderers wrap lines in the same integer units, so the text and PNG outputs break in the same places.
+- Nothing in an output path iterates a map or reads the clock.
+- The test suite renders every fixture twice and byte-compares the results, and CI runs the goldens on both Linux and macOS.
+
+One caveat sits right in the README. PNG bytes are stable only within a pinned Go release, because the standard library's PNG encoder can change between versions. CI pins Go for that reason, and JSON is the recommended golden format.
+
+## Feeding it garbage on purpose
+
+A receipt's length is decided by its bytes, and bytes are cheap. `ESC d 255` costs three bytes and asks for 255 blank lines. Before v0.2.0, 99 bytes of that command produced an image 151,494 pixels tall and 364 MB of heap. An 8-byte `GS v 0` raster header claiming 65,535 rows, with no image data behind it, produced an image 65,567 pixels tall. The parser had already clamped the image data to what actually arrived, but it still believed the declared height.
+
+For a tool whose whole job is running in CI, that is the wrong way to fail. A corrupt fixture should turn a golden red, not take down the runner.
+
+The fix came in two parts. Renders now stop at 2,000 lines by default, roughly ten times any real receipt, and truncation appends a visible marker row naming the limit instead of cutting silently. A truncated raster now takes its height from the bytes actually present. JSON is unaffected by either change and still carries every element.
+
+Both bugs turned up once I started throwing adversarial input at the tool, and that work became two fuzz targets. One detail mattered. `FuzzParse` runs the whole parse-and-render pipeline, not just the parser, because the parser can keep its own never-fails promise and still hand the renderer something it cannot draw. That is exactly what the raster bug did. After the fixes, 153k fuzz executions found no further panics, and CI now fuzzes the parser on every pull request.
+
+## One newline, 104 goldens
+
+v0.2.0 also shipped `escpostest`, the one-call helper above. Before it existed, CrustLogic had a hand-rolled golden compare of its own. Switching to the shared helper changed all 104 JSON goldens, each by exactly one trailing newline. The old helper appended a newline to output that already ended in one. Text goldens matched byte for byte.
+
+I like reading a diff like that. When every file moves by the same tiny amount, the harness moved, not the product. It is also a quiet argument for a shared helper: anyone who hand-rolls this compare makes a small choice like that one somewhere, and nobody notices until they switch.
+
+## What it does not prove yet
+
+Nothing here has been validated against physical paper. Every implemented command follows Epson's ESC/POS Command Reference, and byte streams from two real producers parse correctly: CrustLogic's Go ticket code and the Dart `esc_pos_utils_plus` package. But the side-by-side comparison, a PNG render next to a ticket printed from the same bytes on a real TM-U220B, has not happened.
+
+The README puts that first in its limitations, and it belongs there. Two things I most want to see on paper are whether the ticket really prints in the narrower font B by default, as Epson's reference says, and whether `ESC r` actually switches the two-color ribbon to red. That validation pass is the v0.3 milestone. It is the only item on the roadmap that changes what the tool can honestly claim, so until it lands, treat the renders as spec-faithful, not device-proven.
+
+If your software prints, the code is at [github.com/nicholasrossi0530/escpos-render](https://github.com/nicholasrossi0530/escpos-render). Feed it the bytes you already send to the printer and commit the JSON. CI will tell you when the paper would change, which beats hearing about it from the kitchen during dinner.
